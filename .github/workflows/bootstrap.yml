@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: LKCY23/claude-config
-          ref: 06d9d0f999a4bb836aa111d2b63c2cb4185eb0e8 # 0.2.0 + parameter evidence
+          ref: 0b0b14909008fbc5fbb1607656cecf8a85924aa2 # v0.12.2
           path: .framework
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

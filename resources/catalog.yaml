@@ -1,0 +1,16 @@
+schema_version: 1
+name: bootstrap
+resources:
+  pdf-compat:
+    kind: hook
+    description: Bounded macOS PDFKit tools for the original Claude Code Read permission flow
+    origin: {type: self, author: claude-bootstrap}
+    maintenance: {owner: ours, mode: original}
+    source: {kind: tracked, path: packages/pdf-compat}
+    compatibility:
+      claude-code: {mode: lifecycle, entry: hook.json, validation: {status: not-evaluated}}
+    requires:
+      bindings:
+        python: {kind: executable, required: true}
+        renderer: {kind: path, required: true}
+    update: {strategy: manual}

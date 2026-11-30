@@ -44,7 +44,12 @@ trap cleanup EXIT
 plan_exit=$?
 plan_id=$(/usr/bin/osascript -l JavaScript "$helper" check "$work/plan.json" "$plan_exit" "$machine_file") || exit $?
 if (( preview )); then
-    /usr/bin/osascript -l JavaScript "$helper" preview "$work/plan.json" 0 "$machine_file" || exit $?
+    /usr/bin/osascript -l JavaScript "$helper" preview "$work/plan.json" "$plan_exit" "$machine_file" || exit $?
+elif [[ "$plan_id" == skip:* ]]; then
+    # Re-read every input and binding immediately before opening; never apply a blocked plan.
+    "$config_command" plan --app claude-desktop --machine "$machine_file" --format json >"$work/recheck.json" 2>"$work/recheck.stderr"
+    recheck_exit=$?
+    /usr/bin/osascript -l JavaScript "$helper" launch-unapplied "$work/plan.json" "$plan_exit" "$machine_file" "$work/recheck.json" "$recheck_exit" || exit $?
 else
     "$config_command" apply --app claude-desktop --machine "$machine_file" --expect-plan-id "$plan_id" --format json >"$work/apply.json" 2>"$work/apply.stderr"
     apply_exit=$?

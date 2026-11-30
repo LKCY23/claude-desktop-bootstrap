@@ -20,7 +20,7 @@ import uuid
 
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "2.0.1"
+VERSION = "3.0.0"
 BUNDLE_ID = "io.claudespace.desktop-bootstrap"
 APP_NAME = "Claude Bootstrap"
 TOOLS = ("osacompile", "osascript", "sips", "iconutil", "codesign")
@@ -129,7 +129,7 @@ def build_bundle(work, command, icon_source, machine):
         "CFBundleDisplayName": APP_NAME,
         "CFBundleIconFile": "Bootstrap.icns",
         "CFBundleShortVersionString": VERSION,
-        "CFBundleVersion": "6",
+        "CFBundleVersion": "300",
         "NSHighResolutionCapable": True,
         "LSUIElement": False,
         "ClaudeBootstrapCommand": str(command),

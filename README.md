@@ -1,6 +1,29 @@
-# Claude Desktop Bootstrap 2.0.1
+# Claude Desktop Bootstrap 3.0.0
 
-A macOS launcher for an **already configured third-party Claude Desktop**.
+A native macOS SwiftUI management console and launcher for an **already configured third-party Claude Desktop** and standalone **Claude Reach** remote service.
+
+## What's in v3.0.0
+
+- **Native SwiftUI Console (`native/`)**: Zero-config macOS 14+ app (`scripts/build-app.sh`) with Overview, Preferences (`claude-config`), Reach remote control (per-device pairing, QR code sheet, live online state, single-device/all-device revoke, unified native `~/.claude` mode & Web Push status), Tools (CC-Switch context protection & PDF Read hook), and Usage.
+- **Daily Guards (`daily/`)**:
+  - `daily/context_guard.py`: Reads active provider/model from `cc-switch.db` (read-only) and `settings.json`, synchronizes conservative `autoCompactWindow` and per-model `modelSettings`, and clears conflicting env vars.
+  - `daily/pdf_read_hook.py`: `PreToolUse` hook for Claude Code `Read` using bundled native `BootstrapPDF` (PDFKit) to automatically fill `pages` for PDFs.
+- **Classic CLI & Launcher (`launch.command`, `install-app.py`)**: Preserved for scriptable `claude-config` plan/apply verification and compatibility.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full architecture and runtime boundary overview.
+
+## Build Native App (macOS 14+)
+
+```sh
+bash scripts/build-app.sh build
+```
+
+Set `BOOTSTRAP_SIGN_IDENTITY="<your signing identity>"` to sign with a local certificate instead of ad-hoc signing.
+
+---
+
+## Launcher Background & Boundaries
+
 Configuration belongs to `claude-config`: Bootstrap checks an explicit Machine,
 applies the same reviewed plan, then asks macOS to open the bound application.
 
@@ -95,7 +118,7 @@ configuration nor launches Desktop. If the command is not on PATH, add
 
 The summary lists the selected Desktop preferences from the framework report:
 new or changed values, already matching values, and explicit decisions to retain
-native values. A preview never labels a pending change as applied. Only the five
+native values. A preview never labels a pending change as applied. Only the six
 supported Desktop preference fields are rendered; unknown fields and unexpected
 values are not dumped into the launcher output. The full JSON remains available.
 
@@ -114,6 +137,23 @@ Auto 模式：开启（已一致）
 Command-line runs print this summary. Dock launches retain their existing
 non-modal success behavior; failures show an alert. The framework saves the
 complete report for either entry point.
+
+If the only blocker is the preference interface audit, the launcher verifies the
+saved report's application identity stage, native third-party binding and file
+preflight, then obtains a second read-only plan. Both plans must have identical
+IDs and bindings and the same narrowly supported blocker. It never calls `apply`
+in this case: existing settings remain unchanged and the bound app may open.
+The summary says **配置未同步**; the Dock entry also requests a non-modal notification
+(delivery depends on macOS notification settings). `--dry-run` only previews.
+Missing or wrong identity, unsupported language catalogs, configuration conflicts,
+invalid applied profiles, incomplete reports and changed plans still stop launch.
+This audit message is about a preference interface, not a macOS code-signing test.
+
+With the corresponding claude-config capability, `desktopHome: standard` selects
+the unified Chat/Cowork interface and `desktopHome: off` selects Code only. Omission
+does not insert a default. The launcher shows whether the framework reports the
+legacy Chat switch as overridden; stored values are not evidence of actual GUI
+or organization-policy behavior. No legacy switch is automatically removed.
 
 To apply and launch, omit `--dry-run`. The order is:
 
@@ -272,3 +312,19 @@ integration with a pinned claude-config source. Synthetic apps and temporary
 configuration are used throughout. Neither passing CI nor downloading this
 release verifies a real third-party account, provider or Desktop GUI session.
 Network-exit checks are not included. Official local deployments are unchanged.
+
+## Expansion planning
+
+The planned macOS third-party Desktop management expansion is documented in
+[the design](docs/macos-third-party-management-plan.md) and
+[the implementation checklist](docs/implementation-checklist.md).
+The [UI specification](design/ui-spec.md) and
+[interactive prototype](design/prototype/index.html) explore the planned menu-bar
+app, including closing and reopening its main window without quitting.
+These documents describe planned work; the current launcher behavior remains
+as documented above. Claude Reach is a separate remote-session project with
+its own service lifecycle and release plan.
+
+## Native menu-bar preview (development)
+
+A separate AppKit preview is now available under [native/](native/README.md). It uses the existing public claude-config reports for five-field review and a guarded plan/apply/launch flow. The default build is read-only, has its own bundle identity, and does not replace the 2.0.1 launcher. Build and test it on Mac mini; do not install it on the official-mode MacBook. See the [first implementation record](docs/implementation-20261027.md) and [Reach integration record](docs/implementation-20261027-s2.md) for verified scope and remaining GUI acceptance. The native preview can now inspect an explicitly bound Reach service without controlling its lifecycle.

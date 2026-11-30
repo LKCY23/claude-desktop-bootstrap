@@ -129,6 +129,8 @@ class NativeAppTests(unittest.TestCase):
             bundle = installer.build_bundle(root, command, desktop, machine)
             manifest = bundle / 'Contents/Info.plist'
             metadata = plistlib.loads(manifest.read_bytes())
+            self.assertEqual(metadata['CFBundleShortVersionString'], '3.0.0')
+            self.assertEqual(metadata['CFBundleVersion'], '300')
             self.assertEqual(metadata['ClaudeBootstrapCommand'], str(command))
             self.assertEqual(metadata['ClaudeBootstrapMachine'], str(machine))
             self.assertNotIn('ClaudeBootstrapPythonExecutable', metadata)
@@ -148,6 +150,17 @@ class NativeAppTests(unittest.TestCase):
                 self.assertEqual(compiled.read_bytes(), original)
                 installer.run_tool('/usr/bin/codesign', '--verify', '--strict', bundle)
             self.assertEqual([c[0] for c in calls(root)], ['plan', 'apply', 'plan', 'apply'])
+            marker.unlink(missing_ok=True)
+            scenario(root, fail='plan', report_overrides={
+                'blockers': [{'name': 'app_preference_interface', 'code': 'capability_unknown'}],
+                'checks': [{'name': 'app_preference_interface', 'status': 'blocked',
+                            'code': 'capability_unknown', 'stage': 'preference_interface'},
+                           {'name': 'file_preflight', 'status': 'passed'}]})
+            subprocess.run(['/usr/bin/open', '-g', '-W', str(bundle)], check=True, capture_output=True, timeout=25)
+            self.assertTrue(wait_marker(marker))
+            self.assertEqual([c[0] for c in calls(root)][-2:], ['plan', 'plan'])
+            self.assertEqual(compiled.read_bytes(), original)
+            installer.run_tool('/usr/bin/codesign', '--verify', '--strict', bundle)
 
 
 if __name__ == '__main__':

@@ -54,6 +54,9 @@ import claude_config.core.app_manager as apps
 from claude_config.core.transaction import PlanStale
 class Probe:
     def check(self, *args):
+        if (root / 'unknown-interface').exists():
+            return [{{'name': 'app_preference_interface', 'status': 'blocked', 'code': 'capability_unknown',
+                      'stage': 'preference_interface', 'reason': 'synthetic unknown interface'}}]
         return [{{'name': 'app_preference_interface', 'status': 'passed', 'level': 'synthetic-native-probe'}}]
     def assert_stopped(self, app):
         if (root / 'running').exists():
@@ -121,6 +124,29 @@ raise SystemExit(main())
         self.assertEqual(self.preferences.read_bytes(), original)
         self.assertFalse(self.marker.exists())
         self.assertNotIn('TEST-ONLY-SECRET', result.stdout + result.stderr)
+
+    def test_unknown_interface_only_opens_and_never_changes_native_or_managed_state(self):
+        original = self.preferences.read_bytes()
+        (self.root / 'unknown-interface').touch()
+        result = self.launch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(wait_marker(self.marker))
+        self.assertIn('已跳过配置写入', result.stdout)
+        self.assertEqual(self.preferences.read_bytes(), original)
+        self.assertFalse((self.root / 'state/managed-apps').exists())
+        reports = [json.loads(path.read_text()) for path in (self.root / 'state/reports').glob('*.json')]
+        self.assertEqual(len(reports), 2)
+        self.assertEqual({report['operation'] for report in reports}, {'plan'})
+        self.assertTrue(all(report['execution']['started'] is False for report in reports))
+
+    def test_unknown_interface_does_not_override_unverified_applied_profile(self):
+        original = self.preferences.read_bytes()
+        (self.root / 'unknown-interface').touch()
+        (self.preferences.parent / '_meta.json').write_text('{"hybridPointer":"synthetic"}')
+        result = self.launch()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.preferences.read_bytes(), original)
 
 
 if __name__ == '__main__':

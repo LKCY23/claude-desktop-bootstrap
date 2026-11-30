@@ -25,6 +25,8 @@ if sys.argv[1:] == ['--version']:
     raise SystemExit()
 args = sys.argv[1:]
 operation = args[0]
+previous = (root / 'calls.jsonl').read_text().splitlines() if (root / 'calls.jsonl').exists() else []
+recheck = operation == 'plan' and any(json.loads(line)[0] == 'plan' for line in previous)
 with (root / 'calls.jsonl').open('a') as stream:
     stream.write(json.dumps(args) + '\\n')
 if options.get('malformed') == operation:
@@ -48,8 +50,13 @@ report = {'schema_version': 1, 'status': 'blocked' if failed else 'ok', 'ready':
           'plan_id': ('b' if options.get('changed_plan') and operation == 'apply' else 'a') * 64,
           'targets': [target], 'summary': {'changes': options.get('changes', 0)},
           'decisions': options.get('decisions', []),
-          'errors': [], 'blockers': [{'code': options.get('failure_code', 'synthetic_block'), 'reason': 'synthetic blocked'}] if failed else [],
+          'errors': [], 'conflicts': [], 'results': [],
+          'checks': [{'name': 'file_preflight', 'status': 'passed'}],
+          'blockers': [{'code': options.get('failure_code', 'synthetic_block'), 'reason': 'synthetic blocked'}] if failed else [],
           'execution': {'status': 'preview' if operation == 'plan' else options.get('execution_status', 'completed'), 'started': operation == 'apply'}}
+report.update(options.get('report_overrides', {}))
+if recheck:
+    report.update(options.get('recheck_report', {}))
 if options.get('not_started'):
     report['execution']['started'] = False
 if options.get('incomplete') and operation == 'apply':
